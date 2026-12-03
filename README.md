@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Innova Navarra
 
-## Getting Started
+Comunidad para innovadores, empresas, mentores, inversores y programas de Navarra.
+Next.js 16 (App Router, Cache Components) + Supabase (Postgres + Auth).
 
-First, run the development server:
+## Puesta en marcha
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Crea un proyecto en [Supabase](https://supabase.com).
+2. En **SQL Editor**, ejecuta `supabase/migrations/20261203000000_init.sql`.
+   Opcional: ejecuta después `supabase/seed.sql` para cargar perfiles y publicaciones de ejemplo.
+3. En **Authentication → URL Configuration**:
+   - *Site URL*: la URL pública (en local, `http://localhost:3000`).
+   - *Redirect URLs*: añade `http://localhost:3000/auth/confirm` y la equivalente de producción.
+4. Copia `.env.example` a `.env.local` y rellena la URL y la *publishable key* (Settings → API).
+5. `npm install && npm run dev`.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Con la CLI de Supabase en local: `supabase start` y `supabase db reset` aplican migración y seed.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+> El correo integrado de Supabase tiene un límite muy bajo de envíos por hora. Para producción,
+> configura un SMTP propio en **Authentication → SMTP Settings**.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Privacidad: quién ve qué
 
-## Learn More
+La clave publicable llega al navegador, así que **todas las reglas viven en la base de datos**:
 
-To learn more about Next.js, take a look at the following resources:
+- `profiles` no se puede leer directamente salvo tu propia fila. Los perfiles ajenos solo se
+  leen mediante la función `visible_profiles()`, que vacía cada campo que el visitante no puede ver.
+- Cada campo tiene un nivel: `public` (cualquiera), `members` (usuarios registrados),
+  `connections` (conexiones aceptadas) o `private` (solo el dueño). Nombre y perfil (rol) son siempre públicos.
+- Los valores por defecto por rol están en `src/lib/roles.ts` (`defaultVisibility`). Un campo sin
+  nivel guardado se trata como `members`.
+- Publicaciones, respuestas y apoyos: solo miembros. Conexiones y mensajes: solo las dos personas implicadas.
+- `verified` no lo puede modificar el usuario; se marca desde el panel de Supabase.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Estructura
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `src/lib/dal.ts`: única capa de lectura (server-only), siempre con la sesión del visitante.
+- `src/app/actions.ts`: Server Actions; cada una revalida la sesión y la entrada.
+- `src/proxy.ts`: refresca la cookie de sesión de Supabase.
+- `supabase/migrations/`: esquema, RLS y función de visibilidad.

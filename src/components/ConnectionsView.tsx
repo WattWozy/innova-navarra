@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { getInitials, getRoleMeta } from "@/data/seed";
+import { getInitials, getRoleMeta } from "@/lib/roles";
 import { ConnectionRecord, Profile } from "@/types/community";
 
 interface ConnectionsViewProps {
@@ -38,7 +38,7 @@ export function ConnectionsView({
       {(incoming.length > 0 || outgoing.length > 0) && (
         <section className="rounded-xl border border-line bg-surface p-4 sm:p-5">
           <h2 className="mb-3 text-lg font-bold text-ink">
-            Introduction requests
+            Solicitudes de presentación
           </h2>
 
           <div className="space-y-2.5">
@@ -67,7 +67,7 @@ export function ConnectionsView({
                       onClick={() => onDeclineIntro(conn.id)}
                       className="rounded-lg border border-line bg-surface px-3 py-1 text-sm font-medium text-ink-3 hover:text-ink"
                     >
-                      Decline
+                      Rechazar
                     </button>
                     <button
                       type="button"
@@ -77,7 +77,7 @@ export function ConnectionsView({
                       }}
                       className="rounded-lg bg-accent px-3 py-1 text-sm font-medium text-on-accent hover:bg-accent-hover"
                     >
-                      Accept
+                      Aceptar
                     </button>
                   </div>
                 </div>
@@ -97,7 +97,7 @@ export function ConnectionsView({
                     <span className="text-ink-3">— {conn.introNote}</span>
                   </div>
                   <span className="rounded-lg bg-muted px-2 py-0.5 text-xs text-ink-3">
-                    Pending
+                    Pendiente
                   </span>
                 </div>
               );
@@ -110,11 +110,11 @@ export function ConnectionsView({
       <section className="grid grid-cols-1 gap-4 md:grid-cols-12">
         <div className="rounded-xl border border-line bg-surface p-3 md:col-span-4">
           <p className="mb-2 px-1 text-lg font-bold text-ink">
-            Connections
+            Conexiones
           </p>
           {accepted.length === 0 ? (
             <p className="px-1 py-4 text-sm text-ink-3">
-              No connections yet. Find people in the People tab.
+              Aún no tienes conexiones. Encuentra gente en la pestaña Personas.
             </p>
           ) : (
             <div className="space-y-1">
@@ -150,7 +150,7 @@ export function ConnectionsView({
         <div className="flex min-h-[320px] flex-col justify-between rounded-xl border border-line bg-surface p-4 md:col-span-8">
           {!activeThread ? (
             <div className="flex h-full items-center justify-center text-sm text-ink-3">
-              Pick a conversation.
+              Elige una conversación.
             </div>
           ) : (
             <>
@@ -168,7 +168,7 @@ export function ConnectionsView({
                 <div className="space-y-2.5">
                   {activeThread.messages.length === 0 ? (
                     <p className="text-sm text-ink-3">
-                      Say hello 👋
+                      Saluda 👋
                     </p>
                   ) : (
                     activeThread.messages.map((m) => (
@@ -202,7 +202,7 @@ export function ConnectionsView({
               >
                 <input
                   type="text"
-                  placeholder="Write a message..."
+                  placeholder="Escribe un mensaje…"
                   value={messageText}
                   onChange={(e) => setMessageText(e.target.value)}
                   className="flex-1 rounded-lg border border-line bg-bg px-3 py-1.5 text-sm text-ink placeholder:text-ink-4 focus:border-accent focus:bg-surface focus:outline-none"
@@ -211,7 +211,7 @@ export function ConnectionsView({
                   type="submit"
                   className="rounded-lg bg-accent px-4 py-1.5 text-sm font-medium text-on-accent hover:bg-accent-hover"
                 >
-                  Send
+                  Enviar
                 </button>
               </form>
             </>

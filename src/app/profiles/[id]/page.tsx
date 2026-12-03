@@ -1,41 +1,35 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { ProfileDetail } from "@/components/ProfileDetail";
-import { INITIAL_PROFILES } from "@/data/seed";
+import { getProfile, getViewerId } from "@/lib/dal";
 
-// With Cache Components, params are runtime data unless sample values are
-// provided. Profiles come from seed data, so prerender every one of them.
-export async function generateStaticParams() {
-  return INITIAL_PROFILES.map((p) => ({ id: p.id }));
-}
-
-export default async function ProfileDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const profile = INITIAL_PROFILES.find((p) => p.id === id);
-
-  if (!profile) {
-    notFound();
-  }
-
+export default function ProfileDetailPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="min-h-screen bg-bg">
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-4 sm:px-6">
           <Link href="/" className="text-base font-medium text-ink-3 hover:text-ink">
-            ← Back
+            ← Volver
           </Link>
           <ThemeToggle />
         </div>
       </header>
 
       <main className="mx-auto max-w-[760px] px-4 py-8 sm:px-6">
-        <ProfileDetail seed={profile} />
+        {/* What a profile shows depends on who is looking, so it renders per request. */}
+        <Suspense fallback={<p className="text-base text-ink-3">Cargando…</p>}>
+          <VisibleProfile params={params} />
+        </Suspense>
       </main>
     </div>
   );
+}
+
+async function VisibleProfile({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const [profile, viewerId] = await Promise.all([getProfile(id), getViewerId()]);
+  if (!profile) notFound();
+  return <ProfileDetail profile={profile} signedIn={viewerId !== null} />;
 }

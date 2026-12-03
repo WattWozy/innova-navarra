@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { getInitials, getRoleMeta, ROLES } from "@/data/seed";
+import { getInitials, getRoleMeta, ROLES } from "@/lib/roles";
 import { filterProfiles } from "@/lib/store";
 import { ConnectionStatus, Profile, RoleId } from "@/types/community";
 
 interface DirectoryViewProps {
   profiles: Profile[];
-  currentUserId: string;
+  /** null for anonymous visitors. */
+  currentUserId: string | null;
   getConnectionStatus: (targetId: string) => ConnectionStatus;
   onOpenIntroModal: (targetProfile: Profile) => void;
   onRespondToIntro: () => void;
@@ -35,7 +36,7 @@ export function DirectoryView({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setRoleFilter("all")} className={chip(roleFilter === "all")}>
-          Everyone
+          Todos
         </button>
         {ROLES.map((role) => (
           <button
@@ -49,7 +50,7 @@ export function DirectoryView({
         ))}
         <input
           type="search"
-          placeholder="Search people, skills…"
+          placeholder="Buscar personas, habilidades…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink placeholder:text-ink-4 focus:border-accent focus:outline-none sm:ml-auto sm:w-64"
@@ -58,7 +59,7 @@ export function DirectoryView({
 
       {matches.length === 0 && (
         <div className="rounded-xl border border-line bg-surface p-8 text-center text-base text-ink-3">
-          No one matches that search.
+          Nadie coincide con esa búsqueda.
         </div>
       )}
 
@@ -86,7 +87,7 @@ export function DirectoryView({
                       {profile.name}
                     </Link>
                     <p className="truncate text-sm text-ink-3">
-                      {roleMeta.shortLabel} · {profile.organization}
+                      {[roleMeta.shortLabel, profile.organization].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                 </div>
@@ -105,12 +106,19 @@ export function DirectoryView({
               </div>
 
               <div className="flex justify-end">
-                {isSelf ? (
-                  <span className="text-sm text-ink-4">That&apos;s you</span>
+                {!currentUserId ? (
+                  <Link
+                    href="/entrar"
+                    className="rounded-lg border border-line px-4 py-1.5 text-sm font-semibold text-accent hover:border-accent"
+                  >
+                    Entra para conectar
+                  </Link>
+                ) : isSelf ? (
+                  <span className="text-sm text-ink-4">Eres tú</span>
                 ) : status === "accepted" ? (
-                  <span className="text-sm font-semibold text-ink-3">Connected</span>
+                  <span className="text-sm font-semibold text-ink-3">Conectado</span>
                 ) : status === "pending_outgoing" ? (
-                  <span className="text-sm text-ink-4">Request sent</span>
+                  <span className="text-sm text-ink-4">Solicitud enviada</span>
                 ) : (
                   <button
                     type="button"
@@ -119,7 +127,7 @@ export function DirectoryView({
                     }
                     className="rounded-lg bg-accent px-4 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
                   >
-                    {status === "pending_incoming" ? "Respond to intro" : "Connect"}
+                    {status === "pending_incoming" ? "Responder solicitud" : "Conectar"}
                   </button>
                 )}
               </div>

@@ -4,6 +4,9 @@ export type PostType = "update" | "challenge" | "show_tell" | "question";
 
 export type ConnectionStatus = "none" | "pending_outgoing" | "pending_incoming" | "accepted";
 
+/** Who can see a profile field. Mirrors public.can_see() in the database. */
+export type VisibilityLevel = "public" | "members" | "connections" | "private";
+
 export interface RoleMeta {
   id: RoleId;
   label: string;
@@ -16,6 +19,7 @@ export interface RoleMeta {
   }[];
 }
 
+/** A profile as the current viewer is allowed to see it. */
 export interface Profile {
   id: string;
   name: string;
@@ -28,6 +32,15 @@ export interface Profile {
   offers: string[];
   needs: string[];
   roleDetails: Record<string, string>;
+  contactEmail: string;
+  /** Field keys withheld from this viewer (shown empty). */
+  hiddenFields: string[];
+}
+
+/** The signed-in user's own, unfiltered profile. */
+export interface OwnProfile extends Profile {
+  visibility: Record<string, VisibilityLevel>;
+  onboarded: boolean;
 }
 
 export interface ReplyItem {
@@ -60,6 +73,7 @@ export interface DirectMessage {
   sentAt: string;
 }
 
+/** A connection seen from the current user's side. */
 export interface ConnectionRecord {
   id: string;
   targetProfileId: string;
@@ -68,3 +82,5 @@ export interface ConnectionRecord {
   updatedAt: string;
   messages: DirectMessage[];
 }
+
+export type ActionResult = { ok: true } | { ok: false; error: string };

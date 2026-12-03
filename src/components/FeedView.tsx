@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { getInitials, getRoleMeta, POST_TYPE_LABELS, ROLES } from "@/data/seed";
+import { getInitials, getRoleMeta, POST_TYPE_LABELS, ROLES } from "@/lib/roles";
 import { filterPosts } from "@/lib/store";
 import { ConnectionStatus, PostItem, PostType, Profile, RoleId } from "@/types/community";
 
@@ -76,7 +76,7 @@ export function FeedView({
       <form onSubmit={handlePublish} className="space-y-2.5 rounded-xl border border-line bg-surface p-4 sm:p-5">
         <input
           type="text"
-          placeholder="What are you working on?"
+          placeholder="¿En qué estás trabajando?"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           className={`${field} font-semibold`}
@@ -86,14 +86,14 @@ export function FeedView({
           <>
             <textarea
               rows={3}
-              placeholder="Add some details…"
+              placeholder="Añade algunos detalles…"
               value={body}
               onChange={(e) => setBody(e.target.value)}
               className={field}
             />
             <div className="flex flex-wrap items-center gap-2">
               <select
-                aria-label="Post type"
+                aria-label="Tipo de publicación"
                 value={postType}
                 onChange={(e) => setPostType(e.target.value as PostType)}
                 className="rounded-lg border border-line bg-surface px-2.5 py-2 text-sm font-medium text-ink focus:border-accent focus:outline-none"
@@ -106,7 +106,7 @@ export function FeedView({
               </select>
               <input
                 type="text"
-                placeholder="Tags, comma-separated"
+                placeholder="Etiquetas, separadas por comas"
                 value={tagsInput}
                 onChange={(e) => setTagsInput(e.target.value)}
                 className="min-w-[160px] flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-4 focus:border-accent focus:outline-none"
@@ -115,7 +115,7 @@ export function FeedView({
                 type="submit"
                 className="rounded-lg bg-accent px-5 py-2 text-base font-semibold text-on-accent hover:bg-accent-hover focus:outline-none"
               >
-                Publish
+                Publicar
               </button>
             </div>
           </>
@@ -125,7 +125,7 @@ export function FeedView({
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setTypeFilter("all")} className={chip(typeFilter === "all")}>
-          All
+          Todo
         </button>
         {Object.entries(POST_TYPE_LABELS).map(([k, label]) => (
           <button
@@ -139,12 +139,12 @@ export function FeedView({
         ))}
         <div className="ml-auto flex w-full gap-2 sm:w-auto">
           <select
-            aria-label="Filter by role"
+            aria-label="Filtrar por perfil"
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value as RoleId | "all")}
             className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
           >
-            <option value="all">Everyone</option>
+            <option value="all">Todos</option>
             {ROLES.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.shortLabel}
@@ -153,7 +153,7 @@ export function FeedView({
           </select>
           <input
             type="search"
-            placeholder="Search…"
+            placeholder="Buscar…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink placeholder:text-ink-4 focus:border-accent focus:outline-none sm:w-44"
@@ -165,7 +165,7 @@ export function FeedView({
       <div className="space-y-3">
         {visiblePosts.length === 0 ? (
           <div className="rounded-xl border border-line bg-surface p-8 text-center text-base text-ink-3">
-            Nothing here yet. Try another filter.
+            Aún no hay nada aquí. Prueba con otro filtro.
           </div>
         ) : (
           visiblePosts.map((post) => {
@@ -191,7 +191,7 @@ export function FeedView({
                             {author.name}
                           </Link>
                         ) : (
-                          <span className="text-base font-bold text-ink">Member</span>
+                          <span className="text-base font-bold text-ink">Miembro</span>
                         )}
                         {roleMeta && <span className="text-sm text-ink-4">· {roleMeta.shortLabel}</span>}
                       </div>
@@ -228,7 +228,7 @@ export function FeedView({
                         : "border-line text-ink-2 hover:border-accent"
                     }`}
                   >
-                    👍 Useful · {post.endorsements}
+                    👍 Útil · {post.endorsements}
                   </button>
 
                   {author && author.id !== currentUser.id && (
@@ -245,12 +245,12 @@ export function FeedView({
                       }`}
                     >
                       {connStatus === "accepted"
-                        ? "Connected"
+                        ? "Conectado"
                         : connStatus === "pending_outgoing"
-                        ? "Request sent"
+                        ? "Solicitud enviada"
                         : connStatus === "pending_incoming"
-                        ? "Respond to intro"
-                        : "Connect"}
+                        ? "Responder solicitud"
+                        : "Conectar"}
                     </button>
                   )}
                 </div>
@@ -278,7 +278,7 @@ export function FeedView({
                   >
                     <input
                       type="text"
-                      placeholder="Write a reply…"
+                      placeholder="Escribe una respuesta…"
                       value={draft}
                       onChange={(e) => setReplyDrafts((prev) => ({ ...prev, [post.id]: e.target.value }))}
                       className="flex-1 rounded-lg border border-line bg-bg px-3 py-1.5 text-base text-ink placeholder:text-ink-4 focus:border-accent focus:bg-surface focus:outline-none"
@@ -288,7 +288,7 @@ export function FeedView({
                         type="submit"
                         className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
                       >
-                        Reply
+                        Responder
                       </button>
                     )}
                   </form>

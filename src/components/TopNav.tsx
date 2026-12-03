@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { signOut } from "@/app/actions";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 export type NavTab = "feed" | "directory" | "connections" | "profile";
@@ -8,16 +10,17 @@ interface TopNavProps {
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   pendingCount: number;
+  signedIn: boolean;
 }
 
-const TABS: { id: NavTab; label: string }[] = [
-  { id: "feed", label: "Feed" },
-  { id: "directory", label: "People" },
-  { id: "connections", label: "Connections" },
-  { id: "profile", label: "My profile" },
+const TABS: { id: NavTab; label: string; membersOnly?: boolean }[] = [
+  { id: "feed", label: "Inicio" },
+  { id: "directory", label: "Personas" },
+  { id: "connections", label: "Conexiones", membersOnly: true },
+  { id: "profile", label: "Mi perfil", membersOnly: true },
 ];
 
-export function TopNav({ activeTab, onSelectTab, pendingCount }: TopNavProps) {
+export function TopNav({ activeTab, onSelectTab, pendingCount, signedIn }: TopNavProps) {
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-surface">
       <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-6">
@@ -31,8 +34,8 @@ export function TopNav({ activeTab, onSelectTab, pendingCount }: TopNavProps) {
             <span className="text-lg font-semibold text-ink">Navarra</span>
           </button>
 
-          <nav aria-label="Primary" className="flex items-center gap-1 overflow-x-auto">
-            {TABS.map((tab) => {
+          <nav aria-label="Principal" className="flex items-center gap-1 overflow-x-auto">
+            {TABS.filter((tab) => signedIn || !tab.membersOnly).map((tab) => {
               const active = activeTab === tab.id;
               return (
                 <button
@@ -57,7 +60,26 @@ export function TopNav({ activeTab, onSelectTab, pendingCount }: TopNavProps) {
           </nav>
         </div>
 
-        <ThemeToggle />
+        <div className="flex shrink-0 items-center gap-2">
+          {signedIn ? (
+            <form action={signOut}>
+              <button
+                type="submit"
+                className="rounded-lg px-3 py-1.5 text-sm text-ink-3 hover:bg-bg hover:text-ink"
+              >
+                Salir
+              </button>
+            </form>
+          ) : (
+            <Link
+              href="/entrar"
+              className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
+            >
+              Entrar
+            </Link>
+          )}
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   );
