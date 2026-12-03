@@ -40,20 +40,72 @@ const GENERIC = "No se ha podido completar la acción. Inténtalo de nuevo.";
 
 // --- Auth -------------------------------------------------------------------
 
-export async function sendMagicLink(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  const email = text(formData.get("email"), 254).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("Introduce un correo válido.");
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_PASSWORD = 8;
 
+async function siteOrigin() {
   const h = await headers();
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+  return process.env.NEXT_PUBLIC_SITE_URL ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+}
+
+export async function signIn(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const email = text(formData.get("email"), 254).toLowerCase();
+  const password = typeof formData.get("password") === "string" ? (formData.get("password") as string) : "";
+  if (!EMAIL_RE.test(email) || !password) return fail("Introduce tu correo y tu contraseña.");
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.signInWithOtp({
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error?.code === "email_not_confirmed") {
+    return fail("Confirma tu correo antes de entrar: revisa el enlace que te enviamos.");
+  }
+  // Same message for unknown email and wrong password, so accounts can't be probed.
+  if (error) return fail("Correo o contraseña incorrectos.");
+  redirect("/");
+}
+
+export async function signUp(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const email = text(formData.get("email"), 254).toLowerCase();
+  const password = typeof formData.get("password") === "string" ? (formData.get("password") as string) : "";
+  if (!EMAIL_RE.test(email)) return fail("Introduce un correo válido.");
+  if (password.length < MIN_PASSWORD) return fail(`La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`);
+  if (password.length > 72) return fail("La contraseña es demasiado larga.");
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.signUp({
     email,
-    options: { emailRedirectTo: `${origin}/auth/confirm` },
+    password,
+    options: { emailRedirectTo: `${await siteOrigin()}/auth/confirm` },
   });
-  if (error) return fail("No se ha podido enviar el enlace. Inténtalo más tarde.");
+  if (error?.code === "weak_password") return fail("La contraseña es demasiado débil. Prueba con una más larga.");
+  if (error) return fail("No se ha podido crear la cuenta. Inténtalo más tarde.");
+  // With email confirmation off, Supabase signs the user in straight away.
+  if (data.session) redirect("/");
+  return OK; // Confirmation email sent.
+}
+
+export async function requestPasswordReset(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const email = text(formData.get("email"), 254).toLowerCase();
+  if (!EMAIL_RE.test(email)) return fail("Introduce un correo válido.");
+
+  const supabase = await createSupabaseServerClient();
+  await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${await siteOrigin()}/auth/confirm?next=/nueva-contrasena`,
+  });
+  // Always report success, whether or not the account exists.
   return OK;
+}
+
+export async function updatePassword(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const { supabase, userId } = await requireUser();
+  if (!userId) return fail("El enlace ha caducado. Pide uno nuevo.");
+  const password = typeof formData.get("password") === "string" ? (formData.get("password") as string) : "";
+  if (password.length < MIN_PASSWORD) return fail(`La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`);
+  if (password.length > 72) return fail("La contraseña es demasiado larga.");
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error?.code === "same_password") return fail("La nueva contraseña debe ser distinta de la anterior.");
+  if (error) return fail("No se ha podido cambiar la contraseña.");
+  redirect("/");
 }
 
 export async function signOut() {
@@ -88,7 +140,7 @@ export async function saveProfile(input: ProfileInput): Promise<ActionResult> {
   if (!name) return fail("El nombre es obligatorio.");
 
   const contactEmail = text(input.contactEmail, 254);
-  if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+  if (contactEmail && !EMAIL_RE.test(contactEmail)) {
     return fail("El correo de contacto no es válido.");
   }
 

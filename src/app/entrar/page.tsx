@@ -22,7 +22,7 @@ export default function SignInPage() {
         <div className="rounded-xl border border-line bg-surface p-6">
           <h1 className="text-2xl font-bold text-ink">Entrar en Innova Navarra</h1>
           <p className="mt-1 text-base text-ink-3">
-            Te enviamos un enlace a tu correo. Sin contraseñas.
+            Entra con tu correo y tu contraseña, o crea una cuenta nueva.
           </p>
           <Suspense>
             <SignInForm />

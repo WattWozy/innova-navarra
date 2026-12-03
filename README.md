@@ -2,7 +2,7 @@
 
 Holaaa:
 Comunidad para innovadores, empresas, mentores, inversores y programas de Navarra.
-Next.js 16 (App Router, Cache Components) + Supabase (Postgres + Auth).
+Next.js 16 (App Router, Cache Components) + Supabase (Postgres + Auth con correo y contraseña).
 
 ## Puesta en marcha
 
@@ -11,7 +11,8 @@ Next.js 16 (App Router, Cache Components) + Supabase (Postgres + Auth).
    Opcional: ejecuta después `supabase/seed.sql` para cargar perfiles y publicaciones de ejemplo.
 3. En **Authentication → URL Configuration**:
    - *Site URL*: la URL pública (en local, `http://localhost:3000`).
-   - *Redirect URLs*: añade `http://localhost:3000/auth/confirm` y la equivalente de producción.
+   - *Redirect URLs*: añade `http://localhost:3000/**` y `https://innova-navarra.vercel.app/**`
+     (confirmación de registro y recuperación de contraseña vuelven a `/auth/confirm`).
 4. Copia `.env.example` a `.env.local` y rellena la URL y la *publishable key* (Settings → API).
 5. `npm install && npm run dev`.
 
