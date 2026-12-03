@@ -1,5 +1,6 @@
 # Innova Navarra
 
+Holaaa:
 Comunidad para innovadores, empresas, mentores, inversores y programas de Navarra.
 Next.js 16 (App Router, Cache Components) + Supabase (Postgres + Auth).
 
