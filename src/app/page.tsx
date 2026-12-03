@@ -1,69 +1,252 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState } from "react";
+import { ConnectionsView } from "@/components/ConnectionsView";
+import { DirectoryView } from "@/components/DirectoryView";
+import { FeedView } from "@/components/FeedView";
+import { ProfileEditorView } from "@/components/ProfileEditorView";
+import { NavTab, TopNav } from "@/components/TopNav";
+import { INITIAL_CONNECTIONS, INITIAL_POSTS } from "@/data/seed";
+import { saveProfile, useProfiles } from "@/lib/profileStore";
+import {
+  ConnectionRecord,
+  ConnectionStatus,
+  PostItem,
+  PostType,
+  Profile,
+} from "@/types/community";
+
+export default function HomePage() {
+  const [activeTab, setActiveTab] = useState<NavTab>("feed");
+  const profiles = useProfiles();
+  const [posts, setPosts] = useState<PostItem[]>(INITIAL_POSTS);
+  const [connections, setConnections] = useState<ConnectionRecord[]>(INITIAL_CONNECTIONS);
+  const [introTarget, setIntroTarget] = useState<Profile | null>(null);
+  const [introNote, setIntroNote] = useState("");
+
+  const currentUser = profiles.find((p) => p.id === "p-current") ?? profiles[0];
+
+  function getConnectionStatus(targetId: string): ConnectionStatus {
+    const found = connections.find((c) => c.targetProfileId === targetId);
+    return found ? found.status : "none";
+  }
+
+  function handleSendIntro(e: React.FormEvent) {
+    e.preventDefault();
+    if (!introTarget || !introNote.trim()) return;
+
+    const existing = connections.find((c) => c.targetProfileId === introTarget.id);
+    if (existing) {
+      setConnections((prev) =>
+        prev.map((c) =>
+          c.id === existing.id
+            ? { ...c, status: "pending_outgoing", introNote: introNote.trim(), updatedAt: "Just now" }
+            : c
+        )
+      );
+    } else {
+      setConnections((prev) => [
+        {
+          id: `conn-${Date.now()}`,
+          targetProfileId: introTarget.id,
+          status: "pending_outgoing",
+          introNote: introNote.trim(),
+          updatedAt: "Just now",
+          messages: [],
+        },
+        ...prev,
+      ]);
+    }
+    setIntroNote("");
+    setIntroTarget(null);
+  }
+
+  function handleCreatePost(payload: {
+    type: PostType;
+    title: string;
+    body: string;
+    tags: string[];
+  }) {
+    const newPost: PostItem = {
+      id: `post-${Date.now()}`,
+      authorId: currentUser.id,
+      type: payload.type,
+      title: payload.title,
+      body: payload.body,
+      tags: payload.tags,
+      createdAt: "Just now",
+      endorsements: 1,
+      endorsedByMe: true,
+      replies: [],
+    };
+    setPosts((prev) => [newPost, ...prev]);
+  }
+
+  function handleToggleEndorse(postId: string) {
+    setPosts((prev) =>
+      prev.map((p) => {
+        if (p.id !== postId) return p;
+        const nextEndorsed = !p.endorsedByMe;
+        return {
+          ...p,
+          endorsedByMe: nextEndorsed,
+          endorsements: p.endorsements + (nextEndorsed ? 1 : -1),
+        };
+      })
+    );
+  }
+
+  function handleAddReply(postId: string, body: string) {
+    setPosts((prev) =>
+      prev.map((p) =>
+        p.id === postId
+          ? {
+              ...p,
+              replies: [
+                ...p.replies,
+                {
+                  id: `r-${Date.now()}`,
+                  authorId: currentUser.id,
+                  authorName: currentUser.name,
+                  authorRole: currentUser.role,
+                  body,
+                  createdAt: "Just now",
+                },
+              ],
+            }
+          : p
+      )
+    );
+  }
+
+  function handleAcceptIntro(connectionId: string) {
+    setConnections((prev) =>
+      prev.map((c) =>
+        c.id === connectionId ? { ...c, status: "accepted", updatedAt: "Just now" } : c
+      )
+    );
+  }
+
+  function handleDeclineIntro(connectionId: string) {
+    setConnections((prev) => prev.filter((c) => c.id !== connectionId));
+  }
+
+  function handleSendMessage(connectionId: string, text: string) {
+    setConnections((prev) =>
+      prev.map((c) =>
+        c.id === connectionId
+          ? {
+              ...c,
+              updatedAt: "Just now",
+              messages: [
+                ...c.messages,
+                {
+                  id: `m-${Date.now()}`,
+                  senderId: currentUser.id,
+                  senderName: currentUser.name,
+                  text,
+                  sentAt: "Just now",
+                },
+              ],
+            }
+          : c
+      )
+    );
+  }
+
+  const pendingIncomingCount = connections.filter((c) => c.status === "pending_incoming").length;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <div className="min-h-screen bg-bg">
+      <TopNav
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        pendingCount={pendingIncomingCount}
+      />
+
+      <main className="mx-auto max-w-[1120px] px-4 py-6 sm:px-6">
+        {activeTab === "feed" && (
+          <FeedView
+            posts={posts}
+            profiles={profiles}
+            currentUser={currentUser}
+            getConnectionStatus={getConnectionStatus}
+            onOpenIntroModal={(target) => setIntroTarget(target)}
+            onRespondToIntro={() => setActiveTab("connections")}
+            onCreatePost={handleCreatePost}
+            onToggleEndorse={handleToggleEndorse}
+            onAddReply={handleAddReply}
+          />
+        )}
+
+        {activeTab === "directory" && (
+          <DirectoryView
+            profiles={profiles}
+            currentUserId={currentUser.id}
+            getConnectionStatus={getConnectionStatus}
+            onOpenIntroModal={(target) => setIntroTarget(target)}
+            onRespondToIntro={() => setActiveTab("connections")}
+          />
+        )}
+
+        {activeTab === "connections" && (
+          <ConnectionsView
+            connections={connections}
+            profiles={profiles}
+            currentUser={currentUser}
+            onAcceptIntro={handleAcceptIntro}
+            onDeclineIntro={handleDeclineIntro}
+            onSendMessage={handleSendMessage}
+          />
+        )}
+
+        {activeTab === "profile" && (
+          <ProfileEditorView profile={currentUser} onSaveProfile={saveProfile} />
+        )}
       </main>
+
+      {/* Double Opt-In Intro Modal */}
+      {introTarget && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/50 p-4">
+          <form
+            onSubmit={handleSendIntro}
+            className="w-full max-w-md rounded-lg border border-line bg-surface p-5"
+          >
+            <h2 className="text-xl font-semibold text-ink">
+              Connect with {introTarget.name}
+            </h2>
+            <p className="mt-0.5 text-sm text-ink-3">{introTarget.headline}</p>
+
+            <textarea
+              rows={3}
+              required
+              placeholder="Say hi and why you'd like to connect…"
+              value={introNote}
+              onChange={(e) => setIntroNote(e.target.value)}
+              className="mt-3 w-full rounded-lg border border-line bg-surface p-2.5 text-base text-ink placeholder:text-ink-4 focus:border-accent focus:outline-none"
+            />
+
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIntroTarget(null);
+                  setIntroNote("");
+                }}
+                className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink-3 hover:text-ink"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rounded-lg bg-accent px-4 py-1.5 text-sm font-medium text-on-accent hover:bg-accent-hover"
+              >
+                Send request
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

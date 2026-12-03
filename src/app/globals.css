@@ -1,26 +1,57 @@
 @import "tailwindcss";
 
+/*
+ * Semantic color tokens. Components use these (bg-surface, text-ink, ...)
+ * instead of raw hex values so light/dark themes switch in one place.
+ * Theme is chosen by the `.dark` class on <html> (set before paint by the
+ * inline script in layout.tsx), falling back to the OS preference.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f6f7f8;
+  --surface: #ffffff;
+  --muted: #f1f3f5;
+  --line: #e2e5e9;
+  --ink: #111827;
+  --ink-2: #374151;
+  --ink-3: #4b5563;
+  --ink-4: #6b7280;
+  --accent: #0f4c81;
+  --accent-hover: #0c3d68;
+  --on-accent: #ffffff;
+  color-scheme: light;
+}
+
+:root.dark {
+  --bg: #0e1116;
+  --surface: #161b22;
+  --muted: #1f2630;
+  --line: #2a323d;
+  --ink: #e8ecf1;
+  --ink-2: #c9d1db;
+  --ink-3: #9aa5b3;
+  --ink-4: #7d8794;
+  --accent: #6aa8e8;
+  --accent-hover: #8bbcf0;
+  --on-accent: #0b1220;
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
 }
